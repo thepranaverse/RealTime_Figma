@@ -1,0 +1,63 @@
+1. Use Fabric.js :-A simple and powerful Javascript HTML5 canvas library.
+-> Object-based (perfect for Day 8+)
+-> JSON export/import
+-> Industry-used for whiteboards
+
+
+2. 
+| File                 | Responsibility   |
+| -------------------- | ---------------- |
+| Board.jsx            | Route-level page |
+| WhiteboardCanvas.jsx | Fabric logic     |
+
+
+3.
+Core Concept 
+Room = Board  (board:<boardId>)
+-> Every board has one room.
+-> Anyone opening that board joins that room.
+
+4.
+Final Mental Model (backend socket work):- 
+Event Meaning :-
+join-board	      ->   I entered this board
+object-added      ->   Something new appeared
+object-modified	  ->   Something changed
+object-removed	  ->   Something was deleted
+cursor-move	      ->   I’m pointing here
+
+5. Mental Model
+Fabric Canvas (Local)
+↓
+Socket Event
+↓
+Other Clients' Fabric Canvas
+-> You DO NOT sync full canvas
+-> You sync only the changed object
+
+
+6. Conflict Resolution (CRDT-Inspired)
+1. Conflict Resolution ExplanationCRDT (Conflict-free Replicated Data Type) ensures that when multiple users edit
+    the same object simultaneously, changes merge consistently without conflicts.How it works:
+
+-> Each object has a version number and lastModifiedBy timestamp
+-> When receiving an update, compare versions:
+
+-> Higher version → Apply update (newer change wins)
+-> Same version but newer timestamp → Apply update
+-> Lower version → Ignore (already have newer data)
+
+# Why it's needed:=
+-> User A moves a shape at the same time User B resizes it
+-> Without versioning: last update overwrites everything (User B's resize lost)
+-> With versioning: both changes merge properly
+
+-> Add In-Memory State Storage
+-> In-memory storage for board states (CRDT version tracking)
+-> const boardStates = new Map();
+-> Structure: Map<boardId, Map<objectId, { object, version, timestamp }>>
+
+Why:-
+-> Server needs to track object versions too
+-> Resolves conflicts when updates arrive out of order
+-> Uses Map for O(1) lookups
